@@ -1,0 +1,29 @@
+# Build output
+target/
+.gradle/
+build/
+
+# Quarkus
+.quarkus/
+
+# IDE
+*.iml
+
+.settings/
+.classpath
+.project
+.vscode/
+
+# OS
+.DS_Store
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Project internal material, not published
+.idea/
+.claude/
+CLAUDE.md
+REQUIREMENTS.md
+ARTICLE.md
+tasks/
