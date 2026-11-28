@@ -1,0 +1,46 @@
+services:
+  tile-service:
+    image: simplex-software/tile-service:1.0.1
+    environment:
+      TLS_KEYSTORE: /certs/tile-service.p12
+      TLS_KEYSTORE_PASSWORD: ${TLS_KEYSTORE_PASSWORD:-changeit}
+      TILES_QUIC_ADDRESS_VALIDATION: ${QUIC_ADDRESS_VALIDATION:-BASIC}
+    volumes:
+      - ./benchmark/certs:/certs:ro
+    ports:
+      - "8443:8443/tcp"
+      - "8443:8443/udp"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8443"]
+      interval: 1s
+      timeout: 2s
+      retries: 60
+
+  netem:
+    image: simplex-software/tile-bench:1.0.1
+    network_mode: "service:tile-service"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./benchmark:/benchmark
+    command: ["/benchmark/netem.sh", "--watch"]
+    depends_on:
+      - tile-service
+
+  bench:
+    image: simplex-software/tile-bench:1.0.1
+    build:
+      context: benchmark
+    profiles: ["bench"]
+    cap_add:
+      - NET_ADMIN
+    depends_on:
+      - tile-service
+      - netem
+    volumes:
+      - ./benchmark:/benchmark
+    working_dir: /benchmark
+    environment:
+      TARGET: tile-service:8443
+      NETEM_SYNC: "1"
+      QUIC_ADDRESS_VALIDATION: ${QUIC_ADDRESS_VALIDATION:-BASIC}

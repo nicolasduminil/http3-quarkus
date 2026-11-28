@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HTTP/3 tile map</title>
+  <style>
+    body { font-family: sans-serif; margin: 1rem; }
+    #map { display: grid; grid-template-columns: repeat(8, 64px); gap: 0; }
+    #map img { width: 64px; height: 64px; display: block; }
+  </style>
+</head>
+<body>
+  <h1>HTTP/3 tile map</h1>
+  <p>Open the network panel of the developer tools and show the Protocol column.</p>
+  <div id="map"></div>
+  <script>
+    fetch('/tiles/grid?z=4&x=4&y=4&size=8')
+      .then(r => r.json())
+      .then(grid => grid.tiles.forEach(src => {
+        const img = document.createElement('img');
+        img.src = src;
+        document.getElementById('map').appendChild(img);
+      }));
+  </script>
+</body>
+</html>

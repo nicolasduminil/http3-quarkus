@@ -1,0 +1,52 @@
+version: 2.1
+
+jobs:
+  build-and-verify:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    environment:
+      JAVA_VERSION: "25"
+    steps:
+      - checkout
+      - run:
+          name: Install Temurin JDK 25
+          command: |
+            sudo mkdir -p /etc/apt/keyrings
+            curl -fsSL https://packages.adoptium.net/artifactory/api/gpg/key/public | sudo tee /etc/apt/keyrings/adoptium.asc > /dev/null
+            echo "deb [signed-by=/etc/apt/keyrings/adoptium.asc] https://packages.adoptium.net/artifactory/deb $(. /etc/os-release && echo $VERSION_CODENAME) main" | sudo tee /etc/apt/sources.list.d/adoptium.list
+            sudo apt-get update
+            sudo apt-get install -y temurin-25-jdk
+            echo 'export JAVA_HOME=/usr/lib/jvm/temurin-25-jdk-amd64' >> "$BASH_ENV"
+            echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> "$BASH_ENV"
+      - run: java -version
+      - restore_cache:
+          keys:
+            - maven-v1-{{ checksum "pom.xml" }}
+            - maven-v1-
+      - run:
+          name: Build modules and tile-service image
+          command: mvn -B install -DskipTests -Dquarkus.container-image.build=true
+      - run:
+          name: Verify
+          command: mvn -B verify
+      - run:
+          name: Run the benchmark report generator
+          command: java benchmark/Report.java "$(mktemp -d)"
+      - save_cache:
+          key: maven-v1-{{ checksum "pom.xml" }}
+          paths:
+            - ~/.m2
+      - run:
+          name: Collect test reports
+          when: always
+          command: |
+            mkdir -p test-results
+            find . -path '*/target/surefire-reports/*.xml' -o -path '*/target/failsafe-reports/*.xml' | while read -r f; do cp "$f" "test-results/$(echo "$f" | tr '/' '_')"; done
+      - store_test_results:
+          path: test-results
+
+workflows:
+  verify:
+    jobs:
+      - build-and-verify
