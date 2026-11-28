@@ -29,8 +29,8 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.testcontainers</groupId>
-      <artifactId>testcontainers</artifactId>
+      <groupId>fr.simplex-software.workshop</groupId>
+      <artifactId>tile-testing</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

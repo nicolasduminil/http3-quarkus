@@ -12,13 +12,14 @@ apply() {
     degraded) rtt=50; loss=5 ;;
     *) echo "unknown profile: $1" >&2; exit 1 ;;
   esac
-  delay=$(awk -v r="$rtt" 'BEGIN { printf "%g", r / 2 }')
+  delay=$(awk -v r="$rtt" -v s="${NETEM_SIDES:-2}" 'BEGIN { printf "%g", r / s }')
   tc qdisc replace dev "$iface" root netem delay "${delay}ms" loss "${loss}%" limit 10000
 }
 
 case "${1:?usage: netem.sh lan|wan|lossy|degraded|--watch}" in
   --watch)
     mkdir -p "$state"
+    chmod 0777 "$state"
     while true; do
       if [ -f "$state/request" ] && [ "$(cat "$state/request")" != "$(cat "$state/applied" 2>/dev/null || true)" ]; then
         profile="$(cat "$state/request")"

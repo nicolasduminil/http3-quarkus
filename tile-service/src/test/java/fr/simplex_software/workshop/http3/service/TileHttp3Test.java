@@ -3,6 +3,7 @@ package fr.simplex_software.workshop.http3.service;
 import fr.simplex_software.workshop.http3.common.TileApi;
 import fr.simplex_software.workshop.http3.common.TileCoordinates;
 import fr.simplex_software.workshop.http3.common.TileMeta;
+import fr.simplex_software.workshop.http3.server.ProblemMapper;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.rest.client.inject.RestClient;

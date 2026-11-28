@@ -2,6 +2,7 @@ package fr.simplex_software.workshop.http3.service;
 
 import fr.simplex_software.workshop.http3.common.TileApi;
 import fr.simplex_software.workshop.http3.common.TileMeta;
+import fr.simplex_software.workshop.http3.server.ProtocolHeaders;
 import io.quarkus.test.junit.QuarkusTest;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.resteasy.reactive.RestResponse;

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HTTP/2 and HTTP/3 comparison lab</title>
+  <script src="/_static/htmx.org/dist/htmx.min.js"></script>
+  <style>
+    body { font-family: sans-serif; margin: 1rem; }
+    .panels { display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+    .panel { width: 22rem; }
+    .grid { display: grid; gap: 1px; }
+    .grid img { width: 32px; height: 32px; display: block; background: #eee; }
+    .stats dt { font-weight: bold; }
+    .stats dd { margin: 0 0 .3rem 0; }
+    .waterfall div { height: 3px; margin-bottom: 1px; background: #1565c0; min-width: 1px; }
+    #panel-h3 .waterfall div { background: #2e7d32; }
+    #network button { margin-right: .3rem; }
+    .note { max-width: 46rem; color: #444; }
+  </style>
+  <script>{|
+    performance.setResourceTimingBufferSize(100000);
+    let run = 0;
+    let stallTimer;
+
+    function startRun() {
+      run++;
+      document.getElementById('run').textContent = run;
+      document.querySelectorAll('.panel').forEach(panel => {
+        panel.dataset.run = run;
+        panel.querySelector('.stats').textContent = 'Loading';
+        panel.querySelector('.waterfall').textContent = '';
+        panel.querySelectorAll('img').forEach(img => {
+          img.dataset.done = '';
+          img.src = panel.dataset.origin + img.dataset.path + '?run=' + run;
+        });
+      });
+      clearTimeout(stallTimer);
+      stallTimer = setTimeout(reportStalls, 15000);
+    }
+
+    function tileDone(img) {
+      img.dataset.done = 'yes';
+      const panel = img.closest('.panel');
+      if ([...panel.querySelectorAll('img')].every(i => i.dataset.done)) report(panel);
+    }
+
+    function report(panel) {
+      const suffix = '?run=' + panel.dataset.run;
+      const entries = performance.getEntriesByType('resource')
+        .filter(e => e.name.startsWith(panel.dataset.origin) && e.name.endsWith(suffix))
+        .sort((a, b) => a.startTime - b.startTime);
+      if (!entries.length) return;
+      const counts = {};
+      entries.forEach(e => counts[e.nextHopProtocol || 'unknown'] = (counts[e.nextHopProtocol || 'unknown'] || 0) + 1);
+      const start = entries[0].startTime;
+      const total = Math.max(...entries.map(e => e.responseEnd)) - start;
+      const setup = Math.max(...entries.map(e => e.connectEnd - e.connectStart));
+      panel.querySelector('.stats').innerHTML =
+        '<dt>Protocols</dt><dd class="protocols">' + Object.entries(counts).map(([p, n]) => p + ' ' + n).join(', ') + '</dd>'
+        + '<dt>Connection setup</dt><dd class="setup">' + (setup > 0 ? Math.round(setup) + ' ms' : 'reused connection') + '</dd>'
+        + '<dt>64 tiles loaded in</dt><dd class="total">' + Math.round(total) + ' ms</dd>';
+      panel.querySelector('.waterfall').innerHTML = entries.map(e =>
+        '<div style="margin-left:' + (100 * (e.startTime - start) / total).toFixed(1) + '%;width:'
+        + (100 * (e.responseEnd - e.startTime) / total).toFixed(1) + '%"></div>').join('');
+    }
+
+    function reportStalls() {
+      document.querySelectorAll('.panel').forEach(panel => {
+        const pending = [...panel.querySelectorAll('img')].filter(i => !i.dataset.done).length;
+        if (pending) panel.querySelector('.stats').textContent = pending + ' tiles still pending after 15 s';
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { if (document.querySelector('.panel')) startRun(); });
+  |}</script>
+</head>
+<body>
+<h1>HTTP/2 and HTTP/3 comparison lab</h1>
+<p><a href="/?{viewport.query}">Back to the map</a></p>
+{#if h2Url}
+{#fragment id=network}
+<div id="network">
+  {#if network.available}
+  <p>Network profile applied to both origins: <strong id="current-profile">{network.current}</strong></p>
+  <p>{#for profile in profiles}<button id="profile-{profile.id}" hx-post="/lab/network?profile={profile.id}" hx-target="#network" hx-swap="outerHTML" hx-disabled-elt="this" title="{profile.description}">{profile.id}</button>{/for}</p>
+  {#if network.error}<p id="network-error">{network.error}</p>{/if}
+  {#else}
+  <p id="network-unavailable">Network emulation is unavailable: start the lab with the Compose profile <code>lab</code> to change the network profile.</p>
+  {/if}
+</div>
+{/fragment}
+<p><button id="run-button" onclick="startRun()">Run again</button> Run <span id="run">0</span>, every run fetches the 64 tiles of zoom {viewport.z} from both origins at the same time.</p>
+<div class="panels">
+  <section class="panel" id="panel-h2" data-origin="{h2Url}">
+    <h2>HTTP/2 origin</h2>
+    <p>{h2Url}, advertises no HTTP/3</p>
+    <div class="grid" style="grid-template-columns: repeat({viewport.size}, 32px)">
+      {#for cell in viewport.cells}<img data-path="{cell.path}" alt="" onload="tileDone(this)" onerror="tileDone(this)">{/for}
+    </div>
+    <dl class="stats"></dl>
+    <div class="waterfall"></div>
+  </section>
+  <section class="panel" id="panel-h3" data-origin="{h3Url}">
+    <h2>HTTP/3 origin</h2>
+    <p>{h3Url}, advertises HTTP/3 through Alt-Svc</p>
+    <div class="grid" style="grid-template-columns: repeat({viewport.size}, 32px)">
+      {#for cell in viewport.cells}<img data-path="{cell.path}" alt="" onload="tileDone(this)" onerror="tileDone(this)">{/for}
+    </div>
+    <dl class="stats"></dl>
+    <div class="waterfall"></div>
+  </section>
+</div>
+<div class="note">
+  <p>The first run discovers HTTP/3 through Alt-Svc, so the HTTP/3 origin answers over HTTP/2 until the browser has received the advertisement. The connection setup appears only when a run opens a new connection: browsers keep connections open between runs, so a run usually reuses them.</p>
+  <p>A single run reflects a single draw of the emulated losses and the current state of the connections, so successive runs vary, sometimes widely: the benchmark of the project gives medians over many runs. With Docker, the browser opens its TCP connections to the local port proxy of Docker, which sits in front of the emulated network, whereas the QUIC packets cross it: a new HTTP/2 connection therefore appears about one round trip faster than it is.</p>
+  <p>With the default QUIC address validation mode BASIC, every new HTTP/3 connection costs one additional round trip for the Retry packet. Starting tile-service with <code>QUIC_ADDRESS_VALIDATION=NONE</code> removes it.</p>
+  <p>The network profile delays and drops the packets that the two origins send. With packet loss, some HTTP/3 tiles may remain pending, because the QUIC library that Netty 4.2.20 bundles never retransmits a lost end of stream. Two mechanisms of HTTP/3 stay out of reach of this page: 0-RTT, which the Vert.x server never enables, and connection migration, which browsers do not expose. Header compression stays out of reach as well, because Firefox reports a fixed allowance of 300 bytes per response instead of the real size of the header fields: the benchmark measures it.</p>
+</div>
+{#else}
+<p id="lab-unavailable">The comparison needs a second origin that serves the tiles over HTTP/2 only: start the lab with the Compose profile <code>lab</code>, which configures <code>tiles.map.h2-service-url</code>.</p>
+{/if}
+</body>
+</html>

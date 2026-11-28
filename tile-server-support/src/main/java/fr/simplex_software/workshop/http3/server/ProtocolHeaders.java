@@ -1,4 +1,4 @@
-package fr.simplex_software.workshop.http3.service;
+package fr.simplex_software.workshop.http3.server;
 
 import fr.simplex_software.workshop.http3.common.TileApi;
 import io.quarkus.vertx.http.runtime.filters.Filters;
@@ -12,10 +12,11 @@ import jakarta.enterprise.event.Observes;
 public class ProtocolHeaders {
 
   public static final String ALT_SVC = "Alt-Svc";
+  public static final String TIMING_ALLOW_ORIGIN = "Timing-Allow-Origin";
 
-  private final TileConfig config;
+  private final ProtocolConfig config;
 
-  public ProtocolHeaders(TileConfig config) {
+  public ProtocolHeaders(ProtocolConfig config) {
     this.config = config;
   }
 
@@ -29,6 +30,7 @@ public class ProtocolHeaders {
   private void decorate(RoutingContext rc) {
     HttpServerRequest request = rc.request();
     rc.response().headers().set(TileApi.X_PROTOCOL, label(request.version()));
+    config.timingAllowOrigin().ifPresent(origin -> rc.response().headers().set(TIMING_ALLOW_ORIGIN, origin));
     if (config.altSvc().enabled() && request.isSSL() && request.version() != HttpVersion.HTTP_3)
       rc.response().headers().set(ALT_SVC, "h3=\":%d\"; ma=%d"
         .formatted(config.altSvc().port().orElseGet(() -> request.localAddress().port()),

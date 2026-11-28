@@ -1,4 +1,4 @@
-package fr.simplex_software.workshop.http3.service;
+package fr.simplex_software.workshop.http3.server;
 
 import fr.simplex_software.workshop.http3.common.InvalidTileException;
 import jakarta.ws.rs.WebApplicationException;

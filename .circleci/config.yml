@@ -28,6 +28,9 @@ jobs:
           name: Build modules and tile-service image
           command: mvn -B install -DskipTests -Dquarkus.container-image.build=true
       - run:
+          name: Install the system libraries of Firefox for the Playwright tests
+          command: sudo npx --yes playwright@1.65.1 install-deps firefox
+      - run:
           name: Verify
           command: mvn -B verify
       - run:

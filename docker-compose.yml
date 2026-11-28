@@ -5,11 +5,13 @@ services:
       TLS_KEYSTORE: /certs/tile-service.p12
       TLS_KEYSTORE_PASSWORD: ${TLS_KEYSTORE_PASSWORD:-changeit}
       TILES_QUIC_ADDRESS_VALIDATION: ${QUIC_ADDRESS_VALIDATION:-BASIC}
+      TILES_TIMING_ALLOW_ORIGIN: ${TIMING_ALLOW_ORIGIN:-}
     volumes:
       - ./benchmark/certs:/certs:ro
     ports:
       - "8443:8443/tcp"
       - "8443:8443/udp"
+      - "9443:9443/tcp"
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8443"]
       interval: 1s
@@ -24,6 +26,8 @@ services:
     volumes:
       - ./benchmark:/benchmark
     command: ["/benchmark/netem.sh", "--watch"]
+    environment:
+      NETEM_SIDES: ${NETEM_SIDES:-2}
     depends_on:
       - tile-service
 
@@ -44,3 +48,38 @@ services:
       TARGET: tile-service:8443
       NETEM_SYNC: "1"
       QUIC_ADDRESS_VALIDATION: ${QUIC_ADDRESS_VALIDATION:-BASIC}
+
+  tile-map:
+    image: simplex-software/tile-map:1.0.1
+    profiles: ["lab"]
+    environment:
+      TLS_KEYSTORE: /certs/tile-service.p12
+      TLS_KEYSTORE_PASSWORD: ${TLS_KEYSTORE_PASSWORD:-changeit}
+      TILES_MAP_SERVICE_URL: https://localhost:8443
+      QUARKUS_REST_CLIENT_TILES_URL: https://tile-service:8443
+      TILES_MAP_H2_SERVICE_URL: https://localhost:9443
+      TILES_MAP_NETEM_STATE: /netem-state
+    volumes:
+      - ./benchmark/certs:/certs:ro
+      - ./benchmark/results/.netem:/netem-state
+    ports:
+      - "8090:8090/tcp"
+      - "8090:8090/udp"
+    depends_on:
+      - tile-service
+
+  tile-service-h2:
+    image: simplex-software/tile-service:1.0.1
+    profiles: ["lab"]
+    network_mode: "service:tile-service"
+    environment:
+      TLS_KEYSTORE: /certs/tile-service.p12
+      TLS_KEYSTORE_PASSWORD: ${TLS_KEYSTORE_PASSWORD:-changeit}
+      QUARKUS_HTTP_PORT: "9080"
+      QUARKUS_HTTP_SSL_PORT: "9443"
+      TILES_ALT_SVC_ENABLED: "false"
+      TILES_TIMING_ALLOW_ORIGIN: ${TIMING_ALLOW_ORIGIN:-}
+    volumes:
+      - ./benchmark/certs:/certs:ro
+    depends_on:
+      - tile-service

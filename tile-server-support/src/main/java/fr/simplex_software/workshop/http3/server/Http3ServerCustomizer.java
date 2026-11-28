@@ -1,4 +1,4 @@
-package fr.simplex_software.workshop.http3.service;
+package fr.simplex_software.workshop.http3.server;
 
 import io.quarkus.arc.Unremovable;
 import io.quarkus.runtime.configuration.MemorySize;
@@ -16,10 +16,10 @@ import java.util.Objects;
 @Unremovable
 public class Http3ServerCustomizer implements HttpServerConfigCustomizer {
 
-  private final TileConfig config;
+  private final ProtocolConfig config;
   private final MemorySize maxHeaderSize;
 
-  public Http3ServerCustomizer(TileConfig config,
+  public Http3ServerCustomizer(ProtocolConfig config,
     @ConfigProperty(name = "quarkus.http.limits.max-header-size") MemorySize maxHeaderSize) {
     this.config = config;
     this.maxHeaderSize = maxHeaderSize;

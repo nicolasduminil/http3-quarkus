@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusMainTest
-@WithTestResource(TileServiceContainer.class)
+@WithTestResource(ClientServiceContainer.class)
 class TileClientMainTest {
 
   @Test

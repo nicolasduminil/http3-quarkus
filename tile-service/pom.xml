@@ -16,6 +16,10 @@
       <artifactId>tile-common</artifactId>
     </dependency>
     <dependency>
+      <groupId>fr.simplex-software.workshop</groupId>
+      <artifactId>tile-server-support</artifactId>
+    </dependency>
+    <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
     </dependency>

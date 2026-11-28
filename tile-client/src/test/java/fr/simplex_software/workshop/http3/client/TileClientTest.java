@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 @QuarkusTest
-@WithTestResource(TileServiceContainer.class)
+@WithTestResource(ClientServiceContainer.class)
 class TileClientTest {
 
   private final TileH1Client h1;

@@ -1,4 +1,4 @@
-package fr.simplex_software.workshop.http3.client;
+package fr.simplex_software.workshop.http3.testing;
 
 import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.Ports;
@@ -12,11 +12,17 @@ import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.util.Map;
 
-public class TileServiceContainer implements QuarkusTestResourceLifecycleManager {
+public abstract class TileServiceContainer implements QuarkusTestResourceLifecycleManager {
 
   private static final int CONTAINER_PORT = 8443;
 
   private GenericContainer<?> container;
+
+  protected abstract Map<String, String> config(int quicPort, int tcpOnlyPort);
+
+  protected Map<String, String> environment() {
+    return Map.of();
+  }
 
   @Override
   public Map<String, String> start() {
@@ -24,6 +30,9 @@ public class TileServiceContainer implements QuarkusTestResourceLifecycleManager
     int tcpOnlyPort = freePort();
     container = new GenericContainer<>("simplex-software/tile-service:1.0.1")
       .withEnv("TLS_KEYSTORE_PASSWORD", "changeit")
+      .withEnv("TILES_ALT_SVC_PORT", quicPort + "")
+      .withEnv("TILES_TIMING_ALLOW_ORIGIN", "*")
+      .withEnv(environment())
       .withCopyFileToContainer(MountableFile.forClasspathResource("tile-service.p12", 0644),
         "/certs/tile-service.p12")
       .withCreateContainerCmdModifier(cmd -> {
@@ -34,9 +43,7 @@ public class TileServiceContainer implements QuarkusTestResourceLifecycleManager
       })
       .waitingFor(Wait.forLogMessage(".*HTTP/3 \\(QUIC/UDP\\) available.*", 1));
     container.start();
-    return Map.of(
-      "tiles.url", "https://localhost:" + quicPort,
-      "quarkus.rest-client.tiles-h3-down.url", "https://localhost:" + tcpOnlyPort);
+    return config(quicPort, tcpOnlyPort);
   }
 
   @Override

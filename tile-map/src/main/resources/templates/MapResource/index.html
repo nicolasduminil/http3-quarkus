@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HTTP/3 tile map</title>
+  <script src="/_static/htmx.org/dist/htmx.min.js"></script>
+  <style>
+    body { font-family: sans-serif; margin: 1rem; }
+    nav button { min-width: 6rem; margin: 0 .2rem .4rem 0; }
+    .grid { display: grid; gap: 2px; }
+    .grid img { width: 64px; height: 64px; display: block; outline: 2px solid #bbb; outline-offset: -2px; }
+    .grid img[data-protocol="h3"] { outline-color: #2e7d32; }
+    .grid img[data-protocol="h2"] { outline-color: #ef6c00; }
+    .grid img[data-protocol="cache"] { outline-color: #9e9e9e; }
+    .legend span { margin-right: 1rem; }
+    main { display: flex; gap: 2rem; align-items: flex-start; }
+    .grid img { cursor: pointer; }
+    #meta { max-width: 24rem; }
+    #meta dt { font-weight: bold; }
+  </style>
+  <script>{|
+    performance.setResourceTimingBufferSize(100000);
+
+    function lastEntry(url) {
+      const entries = performance.getEntriesByName(url);
+      return entries[entries.length - 1];
+    }
+
+    function protocolOf(entry) {
+      if (!entry || (entry.transferSize === 0 && entry.decodedBodySize > 0)) return 'cache';
+      return entry.nextHopProtocol || 'unknown';
+    }
+
+    function tileLoaded(img) {
+      img.dataset.protocol = protocolOf(lastEntry(img.src));
+      const counts = {};
+      document.querySelectorAll('#map img[data-protocol]').forEach(i => counts[i.dataset.protocol] = (counts[i.dataset.protocol] || 0) + 1);
+      document.getElementById('summary').textContent = 'Tiles by protocol: '
+        + Object.entries(counts).map(([p, n]) => p + ' ' + n).join(', ');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('page-protocol').textContent = performance.getEntriesByType('navigation')[0].nextHopProtocol;
+    });
+
+    document.addEventListener('htmx:afterSettle', event => {
+      const url = new URL(event.detail.pathInfo.requestPath, location.href).href;
+      document.getElementById('update-protocol').textContent = protocolOf(lastEntry(url));
+    });
+  |}</script>
+</head>
+<body>
+<h1>HTTP/3 tile map</h1>
+<p>Page delivered over <strong id="page-protocol">?</strong>, last htmx request over <strong id="update-protocol">none yet</strong>.</p>
+<p><a id="lab-link" href="/lab?{viewport.query}">Compare HTTP/2 and HTTP/3 in the lab</a></p>
+<p class="legend">Tile outline: <span style="color:#2e7d32">h3</span><span style="color:#ef6c00">h2</span><span style="color:#9e9e9e">cache</span><span style="color:#bbb">unknown (Timing-Allow-Origin missing)</span></p>
+<main>
+{#fragment id=map}
+<section id="map">
+  <nav>
+    <button id="zoom-in" hx-get="/map?{viewport.zoomIn.query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.zoomIn.query}" {#if viewport.zoomIn == viewport}disabled{/if}>Zoom in</button>
+    <button id="zoom-out" hx-get="/map?{viewport.zoomOut.query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.zoomOut.query}" {#if viewport.zoomOut == viewport}disabled{/if}>Zoom out</button>
+    <button id="west" hx-get="/map?{viewport.pan(-1, 0).query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.pan(-1, 0).query}" {#if viewport.pan(-1, 0) == viewport}disabled{/if}>West</button>
+    <button id="north" hx-get="/map?{viewport.pan(0, -1).query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.pan(0, -1).query}" {#if viewport.pan(0, -1) == viewport}disabled{/if}>North</button>
+    <button id="south" hx-get="/map?{viewport.pan(0, 1).query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.pan(0, 1).query}" {#if viewport.pan(0, 1) == viewport}disabled{/if}>South</button>
+    <button id="east" hx-get="/map?{viewport.pan(1, 0).query}" hx-target="#map" hx-swap="outerHTML" hx-push-url="/?{viewport.pan(1, 0).query}" {#if viewport.pan(1, 0) == viewport}disabled{/if}>East</button>
+  </nav>
+  <p id="position">Zoom {viewport.z}, origin {viewport.x}/{viewport.y}, {viewport.size}×{viewport.size} tiles</p>
+  <div class="grid" style="grid-template-columns: repeat({viewport.size}, 64px)">
+    {#for cell in viewport.cells}<img src="{serviceUrl}{cell.path}" alt="" onload="tileLoaded(this)" hx-get="/meta?z={cell.z}&amp;x={cell.x}&amp;y={cell.y}" hx-target="#meta">{/for}
+  </div>
+  <p id="summary"></p>
+</section>
+{/fragment}
+<aside id="meta"><p>Click a tile: tile-map fetches its metadata from tile-service with the Quarkus REST client over HTTP/3.</p></aside>
+</main>
+{#fragment id=meta rendered=false}
+{@fr.simplex_software.workshop.http3.common.TileCoordinates tile}
+{@fr.simplex_software.workshop.http3.common.TileMeta meta}
+{@java.lang.String protocol}
+{@java.lang.Long millis}
+<h2>Tile {tile.z}/{tile.x}/{tile.y}</h2>
+<p>tile-map fetched this metadata from tile-service over <strong id="meta-protocol">{protocol}</strong> in {millis} ms.</p>
+<dl>
+  <dt>ETag</dt><dd id="meta-etag">{meta.etag}</dd>
+  <dt>Attribution</dt><dd>{meta.attribution}</dd>
+</dl>
+{/fragment}
+{#fragment id=metaFailure rendered=false}
+{@fr.simplex_software.workshop.http3.common.TileCoordinates tile}
+{@java.lang.String reason}
+<h2>Tile {tile.z}/{tile.x}/{tile.y}</h2>
+<p id="meta-error">{reason}</p>
+{/fragment}
+</body>
+</html>

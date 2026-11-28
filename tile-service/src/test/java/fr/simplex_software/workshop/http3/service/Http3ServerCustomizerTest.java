@@ -1,5 +1,6 @@
 package fr.simplex_software.workshop.http3.service;
 
+import fr.simplex_software.workshop.http3.server.Http3ServerCustomizer;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.QuarkusTestProfile;
 import io.quarkus.test.junit.TestProfile;

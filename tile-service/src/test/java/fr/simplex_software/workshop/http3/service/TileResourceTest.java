@@ -1,5 +1,6 @@
 package fr.simplex_software.workshop.http3.service;
 
+import fr.simplex_software.workshop.http3.server.ProblemMapper;
 import io.quarkus.test.common.http.TestHTTPResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.Response;
@@ -29,6 +30,7 @@ class TileResourceTest {
     assertThat(response.asByteArray()).startsWith(0x89, 'P', 'N', 'G');
     assertThat(response.header("X-Protocol")).isEqualTo("HTTP/1.1");
     assertThat(response.header("Alt-Svc")).startsWith("h3=\":" + root.getPort() + "\"");
+    assertThat(response.header("Timing-Allow-Origin")).isNull();
   }
 
   @Test

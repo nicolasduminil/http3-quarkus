@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: tile-map
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8089
+      protocol: TCP
+    - name: https
+      port: 8090
+      targetPort: 8090
+      nodePort: 30090
+      protocol: TCP
+    - name: quic
+      port: 8090
+      targetPort: 8090
+      nodePort: 30090
+      protocol: UDP
