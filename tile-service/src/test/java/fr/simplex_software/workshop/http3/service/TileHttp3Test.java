@@ -10,14 +10,21 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.jboss.resteasy.reactive.RestResponse;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 @QuarkusTest
 class TileHttp3Test {
+
+  private static final Duration PAGE_TIMEOUT = Duration.ofSeconds(30);
+  private static final int REQUESTS_IN_FLIGHT = 16;
 
   @RestClient
   TileH3Client client;
@@ -33,14 +40,17 @@ class TileHttp3Test {
   @Test
   void wholePageIsFetchedInParallelOverQuic() throws Exception {
     List<String> tiles = client.grid(4, 4, 4, 8).tiles();
-    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-      List<String> protocols = executor.invokeAll(tiles.stream()
+    try (var executor = Executors.newFixedThreadPool(REQUESTS_IN_FLIGHT)) {
+      List<Future<String>> responses = executor.invokeAll(tiles.stream()
           .map(TileCoordinates::fromPath)
-          .map(c -> (java.util.concurrent.Callable<String>) () -> client.tile(c.z(), c.x(), c.y())
+          .map(c -> (Callable<String>) () -> client.tile(c.z(), c.x(), c.y())
             .getHeaderString(TileApi.X_PROTOCOL))
-          .toList())
-        .stream().map(TileHttp3Test::join).toList();
-      assertThat(protocols).hasSize(64).containsOnly("HTTP/3");
+          .toList(), PAGE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+      assertThat(responses)
+        .as("tiles still pending after %s", PAGE_TIMEOUT)
+        .noneMatch(Future::isCancelled);
+      assertThat(responses.stream().map(TileHttp3Test::join).toList())
+        .hasSize(64).containsOnly("HTTP/3");
     }
   }
 
@@ -59,7 +69,7 @@ class TileHttp3Test {
     assertThat(e.getResponse().getMediaType().toString()).startsWith(ProblemMapper.PROBLEM_JSON);
   }
 
-  private static String join(java.util.concurrent.Future<String> future) {
+  private static String join(Future<String> future) {
     try {
       return future.get();
     } catch (Exception e) {

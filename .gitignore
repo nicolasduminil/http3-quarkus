@@ -10,6 +10,7 @@ target/
 CLAUDE.md
 REQUIREMENTS.md
 ARTICLE.md
+claude-resume.txt
 tasks/
 diagrams/
 benchmark/certs/
