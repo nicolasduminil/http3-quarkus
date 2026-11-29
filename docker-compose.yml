@@ -48,6 +48,12 @@ services:
       TARGET: tile-service:8443
       NETEM_SYNC: "1"
       QUIC_ADDRESS_VALIDATION: ${QUIC_ADDRESS_VALIDATION:-BASIC}
+      PROFILES: ${PROFILES:-}
+      PROTOCOLS: ${PROTOCOLS:-}
+      SCENARIOS: ${SCENARIOS:-}
+      ITERATIONS: ${ITERATIONS:-}
+      REPEATS: ${REPEATS:-}
+      SAMPLES: ${SAMPLES:-}
 
   tile-map:
     image: simplex-software/tile-map:1.0.1

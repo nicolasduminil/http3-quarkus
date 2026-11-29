@@ -27,7 +27,7 @@ The support of HTTP/3 in Quarkus 4.0.1 conforms to the specifications, but it ha
 
 ## Prerequisites
 
-Java 25, Maven 3.9 and Docker with Docker Compose.
+Java 25, Maven 3.9 and Docker with Docker Compose. pandoc displays the benchmark summary in the terminal.
 
 ## Build and test
 
@@ -85,7 +85,7 @@ TIMING_ALLOW_ORIGIN=https://localhost:8090 NETEM_SIDES=1 \
 
 The variable `TIMING_ALLOW_ORIGIN` makes `tile-service` send the `Timing-Allow-Origin` header, which lets the page of `tile-map` read the protocol of each tile. The benchmark leaves it empty, so that the header bytes it measures stay unchanged. The variable `NETEM_SIDES=1` makes the netem sidecar apply the whole delay of a network profile to the packets that the servers send, because the browser on the host is not shaped, whereas the benchmark divides it between both sides.
 
-1. Open `https://localhost:8443/tiles/0/0/0.png` and accept the self-signed certificate, then open `https://localhost:8090` and accept it again. The browser presents no certificate prompt for images loaded from another origin, so each origin needs this step.
+1. Open `https://localhost:8443/tiles/0/0/0.png`, `https://localhost:9443/tiles/0/0/0.png` and `https://localhost:8090`, and accept the self-signed certificate on each of them. The browser presents no certificate prompt for images loaded from another origin, so each origin needs this step.
 2. In Firefox, set `network.http.http3.disable_when_third_party_roots_found` to `false` in `about:config`. Firefox otherwise keeps HTTP/3 disabled for certificates that it does not trust by default. Chromium follows `Alt-Svc` only for certificates issued by a known authority, so it needs `--origin-to-force-quic-on=localhost:8090,localhost:8443` together with `--ignore-certificate-errors-spki-list=<hash>`, where the hash comes from `openssl pkcs12 -in benchmark/certs/tile-service.p12 -nokeys -passin pass:changeit | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`.
 3. Reload the page. The first load uses HTTP/2 and receives the `Alt-Svc` advertisements of both origins, and the second load uses HTTP/3.
 
@@ -119,7 +119,13 @@ The project sets `quarkus.http3.alt-svc=false` and emits the `Alt-Svc` header it
 ./benchmark/all.sh
 ```
 
-The script starts the service with each QUIC address validation mode, applies the network profiles `lan`, `wan` (50 ms round trip time), `lossy` (1 % loss) and `degraded` (5 % loss), runs h2load and curl, and writes `benchmark/results/summary.md`, the CSV files and the charts. The single file Java program `benchmark/Report.java` computes these outputs from the raw CSV files, and `java benchmark/Report.java benchmark/results` runs it again on existing measurements. Groups whose samples all exceeded the curl time limit appear in the tables with their count of failed samples and are omitted from the charts. A complete run takes about two hours. The variables `PROFILES`, `PROTOCOLS`, `SCENARIOS`, `SAMPLES`, `ITERATIONS` and `REPEATS` reduce its scope.
+The script starts the service with each QUIC address validation mode, applies the network profiles `lan`, `wan` (50 ms round trip time), `lossy` (1 % loss) and `degraded` (5 % loss), runs h2load and curl, and writes `benchmark/results/summary.md`, the CSV files and the charts. The single file Java program `benchmark/Report.java` computes these outputs from the raw CSV files, and `java benchmark/Report.java benchmark/results` runs it again on existing measurements. Groups whose samples all exceeded the curl time limit appear in the tables with their count of failed samples and are omitted from the charts. A complete run takes about two hours. The variables `PROFILES`, `PROTOCOLS`, `SCENARIOS`, `SAMPLES`, `ITERATIONS` and `REPEATS` reduce its scope, and `RESULTS_DIR` sends the CSV files and the report of such a short run to a subdirectory of `benchmark/results`, so that the published measurements stay intact:
+
+```bash
+RESULTS_DIR=debug PROFILES=wan PROTOCOLS="h2 h3" SCENARIOS=page-load \
+  ITERATIONS=2 REPEATS=1 SAMPLES=5 ./benchmark/all.sh
+pandoc -f gfm -t plain --columns=200 benchmark/results/debug/summary.md
+```
 
 ## Deploy on Minikube
 
