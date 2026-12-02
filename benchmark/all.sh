@@ -25,3 +25,4 @@ docker compose run --rm bench chown -R "$(id -u):$(id -g)" /benchmark/results
 docker compose --profile bench down
 trap - EXIT
 java "$here/Report.java" "$here/results$subdir"
+"$here/charts.sh" "$here/results$subdir"
