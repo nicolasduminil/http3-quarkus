@@ -3,11 +3,12 @@ package fr.simplex_software.workshop.http3.common;
 import java.util.List;
 import java.util.stream.IntStream;
 
-public record TileGrid(int z, int x, int y, int size, List<String> tiles) {
-
+public record TileGrid(int z, int x, int y, int size, List<String> tiles)
+{
   public static final int MAX_SIZE = 16;
 
-  public static TileGrid of(TileCoordinates origin, int size) {
+  public static TileGrid of(TileCoordinates origin, int size)
+  {
     if (size < 1 || size > MAX_SIZE)
       throw new InvalidTileException("Grid size %d is outside the range 1..%d".formatted(size, MAX_SIZE));
     int extent = TileCoordinates.extent(origin.z());

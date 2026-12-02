@@ -15,15 +15,17 @@ import java.util.List;
 
 @Path("/lab")
 @Produces(MediaType.TEXT_HTML)
-public class LabResource {
-
-  public record NetworkStatus(boolean available, String current, String error) {
+public class LabResource
+{
+  public record NetworkStatus(boolean available, String current, String error)
+  {
   }
 
   @CheckedTemplate
-  static class Templates {
+  static class Templates
+  {
     static native TemplateInstance lab(Viewport viewport, String h3Url, String h2Url, NetworkStatus network,
-      List<NetworkProfile> profiles);
+                                       List<NetworkProfile> profiles);
 
     static native TemplateInstance lab$network(NetworkStatus network, List<NetworkProfile> profiles);
   }
@@ -33,14 +35,16 @@ public class LabResource {
   private final MapConfig config;
   private final LabNetwork network;
 
-  public LabResource(MapConfig config, LabNetwork network) {
+  public LabResource(MapConfig config, LabNetwork network)
+  {
     this.config = config;
     this.network = network;
   }
 
   @GET
   public TemplateInstance page(@QueryParam("z") @DefaultValue(Viewport.START) int z,
-    @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y) {
+                               @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y)
+  {
     return Templates.lab(new Viewport(z, x, y), config.serviceUrl(), config.h2ServiceUrl().orElse(null),
       status(null), PROFILES);
   }
@@ -48,17 +52,22 @@ public class LabResource {
   @POST
   @Path("network")
   @Blocking
-  public TemplateInstance network(@QueryParam("profile") String id) {
+  public TemplateInstance network(@QueryParam("profile") String id)
+  {
     NetworkProfile profile = NetworkProfile.of(id);
-    try {
+    try
+    {
       network.apply(profile);
       return Templates.lab$network(status(null), PROFILES);
-    } catch (LabNetwork.LabNetworkException e) {
+    }
+    catch (LabNetwork.LabNetworkException e)
+    {
       return Templates.lab$network(status(e.getMessage()), PROFILES);
     }
   }
 
-  private NetworkStatus status(String error) {
+  private NetworkStatus status(String error)
+  {
     return new NetworkStatus(network.available(), network.current().orElse("unknown"), error);
   }
 }

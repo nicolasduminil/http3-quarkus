@@ -11,29 +11,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusMainTest
 @WithTestResource(ClientServiceContainer.class)
-class TileClientMainTest {
-
+class TileClientMainTest
+{
   @Test
   @Launch({"h3"})
-  void printsTheReport(LaunchResult result) {
+  void printsTheReport(LaunchResult result)
+  {
     assertThat(result.exitCode()).isZero();
     assertThat(result.getOutput()).contains("protocol requested : h3", "protocol observed  : HTTP/3");
   }
 
   @Test
-  void failsOnUnknownProtocol(QuarkusMainLauncher launcher) {
+  void failsOnUnknownProtocol(QuarkusMainLauncher launcher)
+  {
     LaunchResult result = launcher.launch("h9");
     assertThat(result.exitCode()).isEqualTo(1);
     assertThat(result.getErrorOutput()).contains("h9");
   }
 
   @Test
-  void failsOnInvalidOrigin(QuarkusMainLauncher launcher) {
+  void failsOnInvalidOrigin(QuarkusMainLauncher launcher)
+  {
     assertThat(launcher.launch("h3", "2", "9", "9").exitCode()).isEqualTo(1);
   }
 
   @Test
-  void failsWithoutArguments(QuarkusMainLauncher launcher) {
+  void failsWithoutArguments(QuarkusMainLauncher launcher)
+  {
     assertThat(launcher.launch().exitCode()).isEqualTo(2);
   }
 }

@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @WithTestResource(MapServiceContainer.class)
-class MapBrowserTest {
-
+class MapBrowserTest
+{
   private static final String TILES_LABELLED = "() => { const i = [...document.querySelectorAll('#map img')];"
     + " return i.length > 0 && i.every(x => x.dataset.protocol); }";
   private static final String TILE_PROTOCOLS = "() => [...document.querySelectorAll('#map img')].map(x => x.dataset.protocol)";
@@ -34,20 +34,24 @@ class MapBrowserTest {
   URL root;
 
   @BeforeAll
-  static void launch() {
+  static void launch()
+  {
     playwright = Playwright.create();
     firefox = playwright.firefox().launch(new BrowserType.LaunchOptions()
       .setFirefoxUserPrefs(Map.of("network.http.http3.disable_when_third_party_roots_found", false)));
   }
 
   @AfterAll
-  static void close() {
+  static void close()
+  {
     playwright.close();
   }
 
   @Test
-  void pageNavigationAndTilesTravelOverHttp3() {
-    try (BrowserContext context = firefox.newContext(new Browser.NewContextOptions().setIgnoreHTTPSErrors(true))) {
+  void pageNavigationAndTilesTravelOverHttp3()
+  {
+    try (BrowserContext context = firefox.newContext(new Browser.NewContextOptions().setIgnoreHTTPSErrors(true)))
+    {
       context.route("**/*", Route::resume);
       Page discovery = context.newPage();
       discovery.navigate(root.toString());
@@ -76,7 +80,8 @@ class MapBrowserTest {
   }
 
   @SuppressWarnings("unchecked")
-  private static List<String> protocols(Page page) {
+  private static List<String> protocols(Page page)
+  {
     return (List<String>) page.evaluate(TILE_PROTOCOLS);
   }
 }

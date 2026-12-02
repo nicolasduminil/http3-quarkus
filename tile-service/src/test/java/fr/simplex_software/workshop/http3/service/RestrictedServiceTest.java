@@ -26,8 +26,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @QuarkusTest
 @TestProfile(RestrictedProfile.class)
-class RestrictedServiceTest {
-
+class RestrictedServiceTest
+{
   private static final String OVERSIZED = "x".repeat(RestrictedProfile.MAX_HEADER_SIZE * 2);
 
   @TestHTTPResource(value = "/", tls = true)
@@ -37,37 +37,43 @@ class RestrictedServiceTest {
   Vertx vertx;
 
   @Test
-  void altSvcIsAbsentWhenDisabled() {
+  void altSvcIsAbsentWhenDisabled()
+  {
     Response response = given().baseUri(root.toString()).relaxedHTTPSValidation().get("/tiles/3/2/1.png");
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.header("Alt-Svc")).isNull();
   }
 
   @Test
-  void oversizedHeaderIsRejectedOverHttp11() {
+  void oversizedHeaderIsRejectedOverHttp11()
+  {
     Response response = given().baseUri(root.toString()).relaxedHTTPSValidation()
       .header("X-Padding", OVERSIZED).get("/tiles/3/2/1/meta");
     assertThat(response.statusCode()).isEqualTo(431);
   }
 
   @Test
-  void oversizedHeaderIsRefusedOverHttp3() throws Exception {
+  void oversizedHeaderIsRefusedOverHttp3() throws Exception
+  {
     HttpClientAgent http3 = vertx.httpClientBuilder()
       .with(new HttpClientConfig().setVersions(List.of(HttpVersion.HTTP_3)).setHttp3Config(new Http3ClientConfig()))
       .with(new ClientSSLOptions().setTrustAll(true).setHostnameVerificationAlgorithm(""))
       .build();
-    try {
+    try
+    {
       assertThatThrownBy(() -> status(http3, OVERSIZED).await(5, TimeUnit.SECONDS));
       assertThat(status(http3, "small").await(5, TimeUnit.SECONDS)).isEqualTo(200);
-    } finally {
+    }
+    finally
+    {
       http3.close();
     }
   }
 
-  private Future<Integer> status(HttpClientAgent http3, String padding) {
+  private Future<Integer> status(HttpClientAgent http3, String padding)
+  {
     return http3.request(HttpMethod.GET, root.getPort(), "localhost", "/tiles/3/2/1/meta")
       .compose(request -> request.putHeader("X-Padding", padding).send())
       .map(HttpClientResponse::statusCode);
   }
-
 }

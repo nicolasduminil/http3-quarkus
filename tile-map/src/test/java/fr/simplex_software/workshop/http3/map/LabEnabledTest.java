@@ -21,13 +21,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestProfile(LabEnabledTest.Lab.class)
-class LabEnabledTest {
-
+class LabEnabledTest
+{
   static final Path STATE = createState();
 
-  public static class Lab implements QuarkusTestProfile {
+  public static class Lab implements QuarkusTestProfile
+  {
     @Override
-    public Map<String, String> getConfigOverrides() {
+    public Map<String, String> getConfigOverrides()
+    {
       return Map.of("tiles.map.h2-service-url", "https://h2.test:9443", "tiles.map.netem-state", STATE.toString(),
         "tiles.map.netem-timeout", "1S");
     }
@@ -37,21 +39,27 @@ class LabEnabledTest {
   URL root;
 
   @BeforeEach
-  void clearState() throws IOException {
+  void clearState() throws IOException
+  {
     Files.deleteIfExists(STATE.resolve("request"));
     Files.deleteIfExists(STATE.resolve("applied"));
   }
 
-  private static Path createState() {
-    try {
+  private static Path createState()
+  {
+    try
+    {
       return Files.createDirectories(Path.of("target", "lab-netem").toAbsolutePath());
-    } catch (IOException e) {
+    }
+    catch (IOException e)
+    {
       throw new UncheckedIOException(e);
     }
   }
 
   @Test
-  void labShowsBothOriginsWithTheSameTiles() {
+  void labShowsBothOriginsWithTheSameTiles()
+  {
     String html = given().baseUri(root.toString()).relaxedHTTPSValidation().get("/lab").asString();
     assertThat(html).contains("data-origin=\"https://h2.test:9443\"", "data-origin=\"https://tiles.test:8443\"",
       "id=\"profile-degraded\"");
@@ -59,14 +67,19 @@ class LabEnabledTest {
   }
 
   @Test
-  void profileChangeIsAcknowledgedBySidecar() {
-    CompletableFuture.runAsync(() -> {
-      try {
+  void profileChangeIsAcknowledgedBySidecar()
+  {
+    CompletableFuture.runAsync(() ->
+    {
+      try
+      {
         Path request = STATE.resolve("request");
         while (!Files.exists(request) || !Files.readString(request).strip().equals("wan"))
           Thread.sleep(20);
         Files.writeString(STATE.resolve("applied"), "wan\n");
-      } catch (Exception e) {
+      }
+      catch (Exception e)
+      {
         throw new IllegalStateException(e);
       }
     });
@@ -75,7 +88,8 @@ class LabEnabledTest {
   }
 
   @Test
-  void missingSidecarIsReportedInThePage() {
+  void missingSidecarIsReportedInThePage()
+  {
     String html = given().baseUri(root.toString()).relaxedHTTPSValidation().post("/lab/network?profile=degraded").asString();
     assertThat(html).contains("id=\"network-error\"", "did not apply the profile degraded within 1000 ms");
   }

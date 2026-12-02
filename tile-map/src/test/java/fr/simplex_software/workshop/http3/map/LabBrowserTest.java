@@ -20,8 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @QuarkusTest
 @WithTestResource(MapServiceContainer.class)
 @WithTestResource(H2ServiceContainer.class)
-class LabBrowserTest {
-
+class LabBrowserTest
+{
   private static final String RUN_DONE = "() => [...document.querySelectorAll('.panel .stats')].every(s => s.querySelector('.total'))";
 
   private static Playwright playwright;
@@ -31,22 +31,26 @@ class LabBrowserTest {
   URL root;
 
   @BeforeAll
-  static void launch() {
+  static void launch()
+  {
     playwright = Playwright.create();
     firefox = playwright.firefox().launch(new BrowserType.LaunchOptions()
       .setFirefoxUserPrefs(Map.of("network.http.http3.disable_when_third_party_roots_found", false)));
   }
 
   @AfterAll
-  static void close() {
+  static void close()
+  {
     playwright.close();
   }
 
   @Test
-  void eachPanelLoadsItsTilesOverItsOwnProtocol() {
-    try (BrowserContext context = firefox.newContext(new Browser.NewContextOptions().setIgnoreHTTPSErrors(true))) {
+  void eachPanelLoadsItsTilesOverItsOwnProtocol()
+  {
+    try (BrowserContext context = firefox.newContext(new Browser.NewContextOptions().setIgnoreHTTPSErrors(true)))
+    {
       Page page = context.newPage();
-      page.navigate(root + "lab");
+      page.navigate("%slab".formatted(root));
       page.waitForFunction(RUN_DONE);
       page.click("#run-button");
       page.waitForFunction("() => document.getElementById('run').textContent === '2'");

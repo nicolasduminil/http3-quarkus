@@ -10,23 +10,27 @@ import org.jboss.logging.Logger;
 import java.net.URI;
 
 @Provider
-public class ProblemMapper implements ExceptionMapper<RuntimeException> {
-
+public class ProblemMapper implements ExceptionMapper<RuntimeException>
+{
   public static final String PROBLEM_JSON = "application/problem+json";
   public static final URI INVALID_TILE = URI.create("https://simplex-software.fr/problems/invalid-tile");
 
   private static final Logger LOG = Logger.getLogger(ProblemMapper.class);
 
-  public record Problem(URI type, String title, int status, String detail) {
+  public record Problem(URI type, String title, int status, String detail)
+  {
   }
 
   @Override
-  public Response toResponse(RuntimeException e) {
-    Problem problem = switch (e) {
+  public Response toResponse(RuntimeException e)
+  {
+    Problem problem = switch (e)
+    {
       case InvalidTileException invalid -> new Problem(INVALID_TILE, "Invalid tile", 400, invalid.getMessage());
       case WebApplicationException web -> new Problem(URI.create("about:blank"),
         web.getResponse().getStatusInfo().getReasonPhrase(), web.getResponse().getStatus(), null);
-      default -> {
+      default ->
+      {
         LOG.error("Unexpected failure", e);
         yield new Problem(URI.create("about:blank"), "Internal Server Error", 500, null);
       }

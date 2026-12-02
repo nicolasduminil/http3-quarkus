@@ -12,7 +12,8 @@ import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.util.Map;
 
-public abstract class TileServiceContainer implements QuarkusTestResourceLifecycleManager {
+public abstract class TileServiceContainer implements QuarkusTestResourceLifecycleManager
+{
 
   private static final int CONTAINER_PORT = 8443;
 
@@ -20,22 +21,25 @@ public abstract class TileServiceContainer implements QuarkusTestResourceLifecyc
 
   protected abstract Map<String, String> config(int quicPort, int tcpOnlyPort);
 
-  protected Map<String, String> environment() {
+  protected Map<String, String> environment()
+  {
     return Map.of();
   }
 
   @Override
-  public Map<String, String> start() {
+  public Map<String, String> start()
+  {
     int quicPort = freePort();
     int tcpOnlyPort = freePort();
     container = new GenericContainer<>("simplex-software/tile-service:1.0.1")
       .withEnv("TLS_KEYSTORE_PASSWORD", "changeit")
-      .withEnv("TILES_ALT_SVC_PORT", quicPort + "")
+      .withEnv("TILES_ALT_SVC_PORT", String.valueOf(quicPort))
       .withEnv("TILES_TIMING_ALLOW_ORIGIN", "*")
       .withEnv(environment())
       .withCopyFileToContainer(MountableFile.forClasspathResource("tile-service.p12", 0644),
         "/certs/tile-service.p12")
-      .withCreateContainerCmdModifier(cmd -> {
+      .withCreateContainerCmdModifier(cmd ->
+      {
         Ports bindings = cmd.getHostConfig().getPortBindings();
         bindings.bind(ExposedPort.tcp(CONTAINER_PORT), Ports.Binding.bindPort(quicPort));
         bindings.bind(ExposedPort.udp(CONTAINER_PORT), Ports.Binding.bindPort(quicPort));
@@ -47,15 +51,20 @@ public abstract class TileServiceContainer implements QuarkusTestResourceLifecyc
   }
 
   @Override
-  public void stop() {
+  public void stop()
+  {
     if (container != null)
       container.stop();
   }
 
-  private static int freePort() {
-    try (ServerSocket socket = new ServerSocket(0)) {
+  private static int freePort()
+  {
+    try (ServerSocket socket = new ServerSocket(0))
+    {
       return socket.getLocalPort();
-    } catch (IOException e) {
+    }
+    catch (IOException e)
+    {
       throw new UncheckedIOException(e);
     }
   }

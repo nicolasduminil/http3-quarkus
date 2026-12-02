@@ -11,13 +11,15 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
-class TileHttp2Test {
+class TileHttp2Test
+{
 
   @RestClient
   TileH2Client client;
 
   @Test
-  void http2ResponseKeepsEveryHeaderAndAdvertisesHttp3() {
+  void http2ResponseKeepsEveryHeaderAndAdvertisesHttp3()
+  {
     RestResponse<TileMeta> response = client.meta(3, 2, 1);
     assertThat(response.getHeaderString(TileApi.X_PROTOCOL)).isEqualTo("HTTP/2");
     assertThat(response.getHeaderString(ProtocolHeaders.ALT_SVC)).startsWith("h3=\":");

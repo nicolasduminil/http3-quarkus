@@ -9,16 +9,16 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 @ConfigMapping(prefix = "tiles")
-public interface ProtocolConfig {
-
+public interface ProtocolConfig
+{
   AltSvc altSvc();
 
   Quic quic();
 
   Optional<String> timingAllowOrigin();
 
-  interface AltSvc {
-
+  interface AltSvc
+  {
     @WithDefault("true")
     boolean enabled();
 
@@ -28,8 +28,8 @@ public interface ProtocolConfig {
     OptionalInt port();
   }
 
-  interface Quic {
-
+  interface Quic
+  {
     @WithDefault("BASIC")
     QuicClientAddressValidation addressValidation();
   }

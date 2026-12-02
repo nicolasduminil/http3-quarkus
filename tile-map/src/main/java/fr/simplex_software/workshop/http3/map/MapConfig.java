@@ -8,8 +8,8 @@ import java.time.Duration;
 import java.util.Optional;
 
 @ConfigMapping(prefix = "tiles.map")
-public interface MapConfig {
-
+public interface MapConfig
+{
   @WithDefault("https://localhost:8443")
   String serviceUrl();
 

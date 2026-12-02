@@ -15,11 +15,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestProfile(UnreachableServiceTest.NoTileService.class)
-class UnreachableServiceTest {
-
-  public static class NoTileService implements QuarkusTestProfile {
+class UnreachableServiceTest
+{
+  public static class NoTileService implements QuarkusTestProfile
+  {
     @Override
-    public Map<String, String> getConfigOverrides() {
+    public Map<String, String> getConfigOverrides()
+    {
       return Map.of("quarkus.rest-client.tiles.url", "https://localhost:1", "tiles.map.meta-timeout", "2S");
     }
   }
@@ -28,7 +30,8 @@ class UnreachableServiceTest {
   URL root;
 
   @Test
-  void unreachableTileServiceGivesAnErrorFragmentWithinTheTimeout() {
+  void unreachableTileServiceGivesAnErrorFragmentWithinTheTimeout()
+  {
     long start = System.nanoTime();
     String html = given().baseUri(root.toString()).relaxedHTTPSValidation().get("/meta?z=3&x=2&y=1").asString();
     Duration elapsed = Duration.ofNanos(System.nanoTime() - start);

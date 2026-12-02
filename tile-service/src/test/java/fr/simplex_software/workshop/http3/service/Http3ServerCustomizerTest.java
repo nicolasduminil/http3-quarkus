@@ -20,11 +20,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestProfile(Http3ServerCustomizerTest.NoRetry.class)
-class Http3ServerCustomizerTest {
-
-  public static class NoRetry implements QuarkusTestProfile {
+class Http3ServerCustomizerTest
+{
+  public static class NoRetry implements QuarkusTestProfile
+  {
     @Override
-    public Map<String, String> getConfigOverrides() {
+    public Map<String, String> getConfigOverrides()
+    {
       return Map.of("tiles.quic.address-validation", "NONE");
     }
   }
@@ -37,7 +39,8 @@ class Http3ServerCustomizerTest {
   TileH3Client client;
 
   @Test
-  void configuredValidationReachesTheQuicServerConfig() {
+  void configuredValidationReachesTheQuicServerConfig()
+  {
     HttpServerConfig server = new HttpServerConfig();
     assertThat(server.getQuicConfig().getClientAddressValidation()).isEqualTo(QuicClientAddressValidation.BASIC);
     customizers.select(Http3ServerCustomizer.class).get().customizeHttpsServer(server, new ServerSSLOptions());
@@ -45,7 +48,8 @@ class Http3ServerCustomizerTest {
   }
 
   @Test
-  void http3StillWorksWithoutRetry() {
+  void http3StillWorksWithoutRetry()
+  {
     assertThat(client.tile(3, 2, 1).getStatus()).isEqualTo(200);
   }
 }

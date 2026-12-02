@@ -19,12 +19,13 @@ import org.jboss.logging.Logger;
 
 @Path("/")
 @Produces(MediaType.TEXT_HTML)
-public class MapResource {
-
+public class MapResource
+{
   private static final Logger LOG = Logger.getLogger(MapResource.class);
 
   @CheckedTemplate
-  static class Templates {
+  static class Templates
+  {
     static native TemplateInstance index(Viewport viewport, String serviceUrl);
 
     static native TemplateInstance index$map(Viewport viewport, String serviceUrl);
@@ -37,27 +38,31 @@ public class MapResource {
   private final MapConfig config;
   private final TileMetaClient tiles;
 
-  public MapResource(MapConfig config, @RestClient TileMetaClient tiles) {
+  public MapResource(MapConfig config, @RestClient TileMetaClient tiles)
+  {
     this.config = config;
     this.tiles = tiles;
   }
 
   @GET
   public TemplateInstance page(@QueryParam("z") @DefaultValue(Viewport.START) int z,
-    @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y) {
+                               @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y)
+  {
     return Templates.index(new Viewport(z, x, y), config.serviceUrl());
   }
 
   @GET
   @Path("map")
   public TemplateInstance map(@QueryParam("z") @DefaultValue(Viewport.START) int z,
-    @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y) {
+                              @QueryParam("x") @DefaultValue(Viewport.START) int x, @QueryParam("y") @DefaultValue(Viewport.START) int y)
+  {
     return Templates.index$map(new Viewport(z, x, y), config.serviceUrl());
   }
 
   @GET
   @Path("meta")
-  public Uni<TemplateInstance> meta(@QueryParam("z") int z, @QueryParam("x") int x, @QueryParam("y") int y) {
+  public Uni<TemplateInstance> meta(@QueryParam("z") int z, @QueryParam("x") int x, @QueryParam("y") int y)
+  {
     TileCoordinates tile = new TileCoordinates(z, x, y);
     long start = System.nanoTime();
     return tiles.meta(z, x, y)
@@ -67,9 +72,11 @@ public class MapResource {
       .onFailure().recoverWithItem(failure -> Templates.index$metaFailure(tile, reason(failure)));
   }
 
-  private String reason(Throwable failure) {
+  private String reason(Throwable failure)
+  {
     LOG.warnf("Metadata request to tile-service failed: %s", failure.toString());
-    return switch (failure) {
+    return switch (failure)
+    {
       case TimeoutException timeout -> "tile-service sent no response within %d ms"
         .formatted(config.metaTimeout().toMillis());
       case WebApplicationException web -> "tile-service answered with the status %d"

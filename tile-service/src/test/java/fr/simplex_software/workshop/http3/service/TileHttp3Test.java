@@ -21,8 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 @QuarkusTest
-class TileHttp3Test {
-
+class TileHttp3Test
+{
   private static final Duration PAGE_TIMEOUT = Duration.ofSeconds(30);
   private static final int REQUESTS_IN_FLIGHT = 16;
 
@@ -30,7 +30,8 @@ class TileHttp3Test {
   TileH3Client client;
 
   @Test
-  void tileArrivesOverQuic() {
+  void tileArrivesOverQuic()
+  {
     RestResponse<byte[]> response = client.tile(3, 2, 1);
     assertThat(response.getStatus()).isEqualTo(200);
     assertThat(response.getHeaderString(TileApi.X_PROTOCOL)).isEqualTo("HTTP/3");
@@ -38,14 +39,16 @@ class TileHttp3Test {
   }
 
   @Test
-  void wholePageIsFetchedInParallelOverQuic() throws Exception {
+  void wholePageIsFetchedInParallelOverQuic() throws Exception
+  {
     List<String> tiles = client.grid(4, 4, 4, 8).tiles();
-    try (var executor = Executors.newFixedThreadPool(REQUESTS_IN_FLIGHT)) {
+    try (var executor = Executors.newFixedThreadPool(REQUESTS_IN_FLIGHT))
+    {
       List<Future<String>> responses = executor.invokeAll(tiles.stream()
-          .map(TileCoordinates::fromPath)
-          .map(c -> (Callable<String>) () -> client.tile(c.z(), c.x(), c.y())
-            .getHeaderString(TileApi.X_PROTOCOL))
-          .toList(), PAGE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        .map(TileCoordinates::fromPath)
+        .map(c -> (Callable<String>) () -> client.tile(c.z(), c.x(), c.y())
+          .getHeaderString(TileApi.X_PROTOCOL))
+        .toList(), PAGE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
       assertThat(responses)
         .as("tiles still pending after %s", PAGE_TIMEOUT)
         .noneMatch(Future::isCancelled);
@@ -55,7 +58,8 @@ class TileHttp3Test {
   }
 
   @Test
-  void headerSetSurvivesQpack() {
+  void headerSetSurvivesQpack()
+  {
     RestResponse<TileMeta> response = client.meta(3, 2, 1);
     assertThat(response.getHeaderString(TileApi.X_PROTOCOL)).isEqualTo("HTTP/3");
     TileResource.META_HEADERS.forEach((name, value) -> assertThat(response.getHeaderString(name)).isEqualTo(value));
@@ -63,16 +67,21 @@ class TileHttp3Test {
   }
 
   @Test
-  void invalidTileOverQuicIsProblemDetails() {
+  void invalidTileOverQuicIsProblemDetails()
+  {
     WebApplicationException e = catchThrowableOfType(WebApplicationException.class, () -> client.meta(2, 4, 0));
     assertThat(e.getResponse().getStatus()).isEqualTo(400);
     assertThat(e.getResponse().getMediaType().toString()).startsWith(ProblemMapper.PROBLEM_JSON);
   }
 
-  private static String join(Future<String> future) {
-    try {
+  private static String join(Future<String> future)
+  {
+    try
+    {
       return future.get();
-    } catch (Exception e) {
+    }
+    catch (Exception e)
+    {
       throw new IllegalStateException(e);
     }
   }

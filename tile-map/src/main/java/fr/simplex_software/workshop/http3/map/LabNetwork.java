@@ -10,36 +10,44 @@ import java.time.Instant;
 import java.util.Optional;
 
 @ApplicationScoped
-public class LabNetwork {
-
+public class LabNetwork
+{
   private static final String REQUEST = "request";
   private static final String APPLIED = "applied";
 
   private final MapConfig config;
 
-  public LabNetwork(MapConfig config) {
+  public LabNetwork(MapConfig config)
+  {
     this.config = config;
   }
 
-  public boolean available() {
+  public boolean available()
+  {
     return config.netemState().isPresent();
   }
 
-  public Optional<String> current() {
+  public Optional<String> current()
+  {
     return config.netemState().flatMap(LabNetwork::applied);
   }
 
-  public void apply(NetworkProfile profile) {
+  public void apply(NetworkProfile profile)
+  {
     Path state = config.netemState().orElseThrow(() -> new LabNetworkException("No network emulation is configured"));
-    try {
+    try
+    {
       Path request = Files.createTempFile(state, REQUEST, ".tmp");
-      Files.writeString(request, profile.id() + "\n");
+      Files.writeString(request, "%s\n".formatted(profile.id()));
       Files.move(request, state.resolve(REQUEST), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-    } catch (IOException e) {
-      throw new LabNetworkException("The network profile could not be requested: " + e.getMessage(), e);
+    }
+    catch (IOException e)
+    {
+      throw new LabNetworkException("The network profile could not be requested: %s".formatted(e.getMessage()), e);
     }
     Instant deadline = Instant.now().plus(config.netemTimeout());
-    while (!applied(state).filter(profile.id()::equals).isPresent()) {
+    while (!applied(state).filter(profile.id()::equals).isPresent())
+    {
       if (Instant.now().isAfter(deadline))
         throw new LabNetworkException("The netem sidecar did not apply the profile %s within %d ms"
           .formatted(profile.id(), config.netemTimeout().toMillis()));
@@ -47,31 +55,42 @@ public class LabNetwork {
     }
   }
 
-  private static Optional<String> applied(Path state) {
-    try {
+  private static Optional<String> applied(Path state)
+  {
+    try
+    {
       Path file = state.resolve(APPLIED);
       return Files.exists(file) ? Optional.of(Files.readString(file).strip()) : Optional.empty();
-    } catch (IOException e) {
+    }
+    catch (IOException e)
+    {
       return Optional.empty();
     }
   }
 
-  private static void pause() {
-    try {
+  private static void pause()
+  {
+    try
+    {
       Thread.sleep(100);
-    } catch (InterruptedException e) {
+    }
+    catch (InterruptedException e)
+    {
       Thread.currentThread().interrupt();
       throw new LabNetworkException("Interrupted while waiting for the netem sidecar", e);
     }
   }
 
-  public static class LabNetworkException extends RuntimeException {
+  public static class LabNetworkException extends RuntimeException
+  {
 
-    public LabNetworkException(String message) {
+    public LabNetworkException(String message)
+    {
       super(message);
     }
 
-    public LabNetworkException(String message, Throwable cause) {
+    public LabNetworkException(String message, Throwable cause)
+    {
       super(message, cause);
     }
   }

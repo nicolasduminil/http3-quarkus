@@ -4,8 +4,8 @@ import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
 @ConfigMapping(prefix = "tiles")
-public interface TileConfig {
-
+public interface TileConfig
+{
   @WithDefault("256")
   int size();
 

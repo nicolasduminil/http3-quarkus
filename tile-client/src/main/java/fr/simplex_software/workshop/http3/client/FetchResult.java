@@ -4,9 +4,10 @@ import java.time.Duration;
 import java.util.Set;
 
 public record FetchResult(String requested, Set<String> observed, int tiles, Duration first, Duration median,
-                          Duration total, long bytes) {
-
-  public String report() {
+  Duration total, long bytes)
+{
+  public String report()
+  {
     return """
       protocol requested : %s
       protocol observed  : %s

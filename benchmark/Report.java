@@ -30,7 +30,7 @@ void main(String[] args) throws IOException {
     for (String mode : MODES) {
         String svg = chart(aggregated, mode);
         if (svg != null) {
-            Files.writeString(results.resolve(mode.equals("cold") ? "rtt.svg" : "rtt-" + mode + ".svg"), svg);
+            Files.writeString(results.resolve(mode.equals("cold") ? "rtt.svg" : "rtt-%s.svg".formatted(mode)), svg);
         }
     }
 }
@@ -60,7 +60,7 @@ static List<Map<String, String>> read(Path results, String name) throws IOExcept
         }
         String validation = row.getOrDefault("validation", "BASIC");
         if (row.get("protocol").equals("h3")) {
-            row.put("protocol", "h3-" + validation.toLowerCase(Locale.ROOT));
+            row.put("protocol", "h3-%s".formatted(validation.toLowerCase(Locale.ROOT)));
         } else if (!validation.equals("BASIC")) {
             continue;
         }
@@ -127,10 +127,10 @@ static List<Aggregate> aggregateRtt(List<Map<String, String>> rows) {
             List<Double> ms = items.stream().map(i -> Double.parseDouble(i.get(phase.column())) * 1000).toList();
             double median = median(ms);
             double p95 = p95(ms);
-            values.put(phase.name() + "_median_ms", median);
-            values.put(phase.name() + "_p95_ms", p95);
-            values.put(phase.name() + "_median_rtt", rttUnits(median, profile));
-            values.put(phase.name() + "_p95_rtt", rttUnits(p95, profile));
+            values.put("%s_median_ms".formatted(phase.name()), median);
+            values.put("%s_p95_ms".formatted(phase.name()), p95);
+            values.put("%s_median_rtt".formatted(phase.name()), rttUnits(median, profile));
+            values.put("%s_p95_rtt".formatted(phase.name()), rttUnits(p95, profile));
         }
         result.add(new Aggregate(profile, key.get(1), key.get(2), items.size(), split.get(true).size(),
                 distinct(items, "http_version"), distinct(items, "tls_earlydata"), values));
@@ -146,12 +146,12 @@ static void writeRttCsv(Path results, List<Aggregate> aggregated) throws IOExcep
     for (Phase phase : PHASES) {
         for (String unit : List.of("ms", "rtt")) {
             for (String stat : List.of("median", "p95")) {
-                metrics.add(phase.name() + "_" + stat + "_" + unit);
+                metrics.add("%s_%s_%s".formatted(phase.name(), stat, unit));
             }
         }
     }
     List<String> lines = new ArrayList<>();
-    lines.add("profile,protocol,mode,samples,failed,http_version,tls_earlydata," + String.join(",", metrics));
+    lines.add("profile,protocol,mode,samples,failed,http_version,tls_earlydata,%s".formatted(String.join(",", metrics)));
     for (Aggregate r : aggregated) {
         List<String> cells = new ArrayList<>(List.of(r.profile(), r.protocol(), r.mode(),
                 String.valueOf(r.samples()), String.valueOf(r.failed()), r.httpVersion(), r.tlsEarlydata()));
@@ -163,9 +163,9 @@ static void writeRttCsv(Path results, List<Aggregate> aggregated) throws IOExcep
 
 static String table(List<String> headers, List<List<Object>> rows) {
     List<String> lines = new ArrayList<>();
-    lines.add("| " + String.join(" | ", headers) + " |");
-    lines.add("|" + headers.stream().map(h -> "---").collect(Collectors.joining("|")) + "|");
-    rows.forEach(row -> lines.add("| " + row.stream().map(String::valueOf).collect(Collectors.joining(" | ")) + " |"));
+    lines.add("| %s |".formatted(String.join(" | ", headers)));
+    lines.add("|%s|".formatted(headers.stream().map(h -> "---").collect(Collectors.joining("|"))));
+    rows.forEach(row -> lines.add("| %s |".formatted(row.stream().map(String::valueOf).collect(Collectors.joining(" | ")))));
     return String.join("\n", lines);
 }
 
@@ -253,7 +253,7 @@ static String summary(List<Aggregate> aggregated, List<Map<String, String>> resu
                     e.getKey().scenario(), e.getKey().profile(), e.getKey().protocol(), e.getKey().variant(),
                     e.getValue().size(), fmt(median(e.getValue()), 0),
                     fmt(median(saving.getOrDefault(e.getKey(), List.of())), 2))).toList()));
-    return String.join("\n", parts) + "\n";
+    return "%s\n".formatted(String.join("\n", parts));
 }
 
 static String chart(List<Aggregate> aggregated, String mode) {
@@ -277,12 +277,12 @@ static String chart(List<Aggregate> aggregated, String mode) {
     int height = top + plotH + 80;
     int base = top + plotH;
     List<String> out = new ArrayList<>();
-    out.add("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\" "
-            .formatted(width, height, width, height) + "font-family=\"sans-serif\" font-size=\"12\">");
+    out.add(("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\" "
+            + "font-family=\"sans-serif\" font-size=\"12\">").formatted(width, height, width, height));
     out.add("<style>text{fill:#767676}.axis{stroke:#9a9a9a}.grid{stroke:#9a9a9a;stroke-opacity:.3}"
             + "@media (prefers-color-scheme:dark){text{fill:#c8c8c8}}</style>");
-    out.add("<text x=\"%d\" y=\"22\" font-size=\"14\" font-weight=\"bold\">Time to first byte, %s connections "
-            .formatted(left, mode) + "(median, ms)</text>");
+    out.add(("<text x=\"%d\" y=\"22\" font-size=\"14\" font-weight=\"bold\">Time to first byte, %s connections "
+            + "(median, ms)</text>").formatted(left, mode));
     for (int tick = 0; tick <= topMs; tick += step) {
         double y = base - tick * scale;
         out.add("<line class=\"grid\" x1=\"%d\" y1=\"%s\" x2=\"%d\" y2=\"%s\"/>"
@@ -330,5 +330,5 @@ static String chart(List<Aggregate> aggregated, String mode) {
         lx += 40 + entry.getValue().length() * 7;
     }
     out.add("</svg>");
-    return String.join("\n", out) + "\n";
+    return "%s\n".formatted(String.join("\n", out));
 }

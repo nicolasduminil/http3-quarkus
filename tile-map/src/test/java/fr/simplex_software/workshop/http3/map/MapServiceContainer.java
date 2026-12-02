@@ -8,7 +8,7 @@ public class MapServiceContainer extends TileServiceContainer {
 
   @Override
   protected Map<String, String> config(int quicPort, int tcpOnlyPort) {
-    return Map.of("tiles.map.service-url", "https://localhost:" + quicPort,
-      "quarkus.rest-client.tiles.url", "https://localhost:" + quicPort);
+    return Map.of("tiles.map.service-url", "https://localhost:%d".formatted(quicPort),
+      "quarkus.rest-client.tiles.url", "https://localhost:%d".formatted(quicPort));
   }
 }

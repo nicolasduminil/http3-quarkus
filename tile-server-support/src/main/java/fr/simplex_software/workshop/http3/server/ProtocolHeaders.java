@@ -9,25 +9,29 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
 @ApplicationScoped
-public class ProtocolHeaders {
-
+public class ProtocolHeaders
+{
   public static final String ALT_SVC = "Alt-Svc";
   public static final String TIMING_ALLOW_ORIGIN = "Timing-Allow-Origin";
 
   private final ProtocolConfig config;
 
-  public ProtocolHeaders(ProtocolConfig config) {
+  public ProtocolHeaders(ProtocolConfig config)
+  {
     this.config = config;
   }
 
-  void register(@Observes Filters filters) {
-    filters.register(rc -> {
+  void register(@Observes Filters filters)
+  {
+    filters.register(rc ->
+    {
       rc.addHeadersEndHandler(v -> decorate(rc));
       rc.next();
     }, 100);
   }
 
-  private void decorate(RoutingContext rc) {
+  private void decorate(RoutingContext rc)
+  {
     HttpServerRequest request = rc.request();
     rc.response().headers().set(TileApi.X_PROTOCOL, label(request.version()));
     config.timingAllowOrigin().ifPresent(origin -> rc.response().headers().set(TIMING_ALLOW_ORIGIN, origin));
@@ -37,8 +41,10 @@ public class ProtocolHeaders {
           config.altSvc().maxAge().toSeconds()));
   }
 
-  private static String label(HttpVersion version) {
-    return switch (version) {
+  private static String label(HttpVersion version)
+  {
+    return switch (version)
+    {
       case HTTP_1_0 -> "HTTP/1.0";
       case HTTP_1_1 -> "HTTP/1.1";
       case HTTP_2 -> "HTTP/2";

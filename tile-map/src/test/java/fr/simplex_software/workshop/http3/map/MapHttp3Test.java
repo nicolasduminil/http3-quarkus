@@ -21,8 +21,8 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
-class MapHttp3Test {
-
+class MapHttp3Test
+{
   @TestHTTPResource(value = "/", tls = true)
   URL root;
 
@@ -30,20 +30,25 @@ class MapHttp3Test {
   Vertx vertx;
 
   @Test
-  void pageAndFragmentAreServedOverHttp3() throws Exception {
+  void pageAndFragmentAreServedOverHttp3() throws Exception
+  {
     HttpClientAgent http3 = vertx.httpClientBuilder()
       .with(new HttpClientConfig().setVersions(List.of(HttpVersion.HTTP_3)).setHttp3Config(new Http3ClientConfig()))
       .with(new ClientSSLOptions().setTrustAll(true).setHostnameVerificationAlgorithm(""))
       .build();
-    try {
-      for (String path : List.of("/", "/map?z=5&x=12&y=12")) {
+    try
+    {
+      for (String path : List.of("/", "/map?z=5&x=12&y=12"))
+      {
         HttpClientResponse response = http3.request(HttpMethod.GET, root.getPort(), "localhost", path)
           .compose(request -> request.send()).await(5, TimeUnit.SECONDS);
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.version()).isEqualTo(HttpVersion.HTTP_3);
         assertThat(response.getHeader(TileApi.X_PROTOCOL)).isEqualTo("HTTP/3");
       }
-    } finally {
+    }
+    finally
+    {
       http3.close();
     }
   }

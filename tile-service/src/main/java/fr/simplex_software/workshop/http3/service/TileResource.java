@@ -9,8 +9,8 @@ import org.jboss.resteasy.reactive.RestResponse.ResponseBuilder;
 
 import java.util.Map;
 
-public class TileResource implements TileApi {
-
+public class TileResource implements TileApi
+{
   static final Map<String, String> META_HEADERS = Map.of(
     "Cache-Control", "public, max-age=86400, stale-while-revalidate=3600",
     "Last-Modified", "Wed, 25 Nov 2026 00:00:00 GMT",
@@ -26,19 +26,22 @@ public class TileResource implements TileApi {
   private final TileRenderer renderer;
   private final TileConfig config;
 
-  public TileResource(TileRenderer renderer, TileConfig config) {
+  public TileResource(TileRenderer renderer, TileConfig config)
+  {
     this.renderer = renderer;
     this.config = config;
   }
 
   @Override
-  public RestResponse<byte[]> tile(int z, int x, int y) {
+  public RestResponse<byte[]> tile(int z, int x, int y)
+  {
     TileCoordinates tile = new TileCoordinates(z, x, y);
     return ResponseBuilder.ok(renderer.render(tile)).header("ETag", renderer.etag(tile)).build();
   }
 
   @Override
-  public RestResponse<TileMeta> meta(int z, int x, int y) {
+  public RestResponse<TileMeta> meta(int z, int x, int y)
+  {
     TileCoordinates tile = new TileCoordinates(z, x, y);
     String etag = renderer.etag(tile);
     ResponseBuilder<TileMeta> response = ResponseBuilder.ok(new TileMeta(z, x, y, etag, config.attribution()));
@@ -47,7 +50,8 @@ public class TileResource implements TileApi {
   }
 
   @Override
-  public TileGrid grid(int z, int x, int y, int size) {
+  public TileGrid grid(int z, int x, int y, int size)
+  {
     return TileGrid.of(new TileCoordinates(z, x, y), size);
   }
 }

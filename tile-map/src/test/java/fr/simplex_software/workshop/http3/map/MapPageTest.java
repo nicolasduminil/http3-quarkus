@@ -33,7 +33,7 @@ class MapPageTest {
     Response response = https().get("/");
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.contentType()).startsWith("text/html");
-    assertThat(response.header(ProtocolHeaders.ALT_SVC)).startsWith("h3=\":" + root.getPort() + "\"");
+    assertThat(response.header(ProtocolHeaders.ALT_SVC)).startsWith("h3=\":%d\"".formatted(root.getPort()));
     String html = response.asString();
     assertThat(TILE.matcher(html).results().count()).isEqualTo(64);
     assertThat(html).contains("<html", "/_static/htmx.org/dist/htmx.min.js", "src=\"https://tiles.test:8443/tiles/4/4/4.png\"");

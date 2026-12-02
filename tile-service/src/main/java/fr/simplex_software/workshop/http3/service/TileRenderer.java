@@ -12,8 +12,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
-public class TileRenderer {
-
+public class TileRenderer
+{
   private static final double WORLD_MIN_RE = -2.5;
   private static final double WORLD_MIN_IM = -1.75;
   private static final double WORLD_SPAN = 3.5;
@@ -21,11 +21,13 @@ public class TileRenderer {
   private final TileConfig config;
   private final Map<TileCoordinates, byte[]> cache = new ConcurrentHashMap<>();
 
-  public TileRenderer(TileConfig config) {
+  public TileRenderer(TileConfig config)
+  {
     this.config = config;
   }
 
-  public byte[] render(TileCoordinates tile) {
+  public byte[] render(TileCoordinates tile)
+  {
     byte[] cached = cache.get(tile);
     if (cached != null)
       return cached;
@@ -35,11 +37,13 @@ public class TileRenderer {
     return png;
   }
 
-  public String etag(TileCoordinates tile) {
+  public String etag(TileCoordinates tile)
+  {
     return "\"%d-%d-%d-%d\"".formatted(tile.z(), tile.x(), tile.y(), config.maxIterations());
   }
 
-  private byte[] draw(TileCoordinates tile) {
+  private byte[] draw(TileCoordinates tile)
+  {
     int size = config.size();
     double span = WORLD_SPAN / TileCoordinates.extent(tile.z());
     double step = span / size;
@@ -52,10 +56,12 @@ public class TileRenderer {
     return encode(image);
   }
 
-  private int escapeTime(double cRe, double cIm) {
+  private int escapeTime(double cRe, double cIm)
+  {
     double re = 0, im = 0;
     int n = 0;
-    while (n < config.maxIterations() && re * re + im * im <= 4) {
+    while (n < config.maxIterations() && re * re + im * im <= 4)
+    {
       double t = re * re - im * im + cRe;
       im = 2 * re * im + cIm;
       re = t;
@@ -64,18 +70,23 @@ public class TileRenderer {
     return n;
   }
 
-  private int color(int iterations) {
+  private int color(int iterations)
+  {
     if (iterations >= config.maxIterations())
       return 0;
     float hue = 0.6f + 10f * iterations / config.maxIterations();
     return java.awt.Color.HSBtoRGB(hue, 0.8f, 1f);
   }
 
-  private static byte[] encode(BufferedImage image) {
-    try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+  private static byte[] encode(BufferedImage image)
+  {
+    try (ByteArrayOutputStream out = new ByteArrayOutputStream())
+    {
       ImageIO.write(image, "png", out);
       return out.toByteArray();
-    } catch (IOException e) {
+    }
+    catch (IOException e)
+    {
       throw new UncheckedIOException(e);
     }
   }

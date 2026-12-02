@@ -12,8 +12,8 @@ import org.jboss.resteasy.reactive.RestResponse;
 
 @RegisterRestClient(configKey = "tiles")
 @Path("/tiles")
-public interface TileMetaClient {
-
+public interface TileMetaClient
+{
   @GET
   @Path("/{z}/{x}/{y}/meta")
   @Produces(MediaType.APPLICATION_JSON)

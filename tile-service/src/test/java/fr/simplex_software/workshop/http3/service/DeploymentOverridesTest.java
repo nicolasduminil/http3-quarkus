@@ -14,25 +14,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @QuarkusTest
 @TestProfile(DeploymentProfile.class)
-class DeploymentOverridesTest {
-
+class DeploymentOverridesTest
+{
   @TestHTTPResource(value = "/", tls = true)
   URL root;
 
-  private Response tile() {
+  private Response tile()
+  {
     return given().baseUri(root.toString()).relaxedHTTPSValidation().get("/tiles/3/2/1.png");
   }
 
   @Test
-  void altSvcAdvertisesConfiguredPortInsteadOfLocalPort() {
+  void altSvcAdvertisesConfiguredPortInsteadOfLocalPort()
+  {
     Response response = tile();
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.header(ProtocolHeaders.ALT_SVC))
-      .startsWith("h3=\":" + DeploymentProfile.ADVERTISED_PORT + "\"");
+      .startsWith("h3=\":%d\"".formatted(DeploymentProfile.ADVERTISED_PORT));
   }
 
   @Test
-  void timingAllowOriginGrantsTheMapOrigin() {
+  void timingAllowOriginGrantsTheMapOrigin()
+  {
     assertThat(tile().header(ProtocolHeaders.TIMING_ALLOW_ORIGIN)).isEqualTo(DeploymentProfile.MAP_ORIGIN);
   }
 }

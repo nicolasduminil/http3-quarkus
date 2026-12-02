@@ -10,8 +10,8 @@ import jakarta.ws.rs.core.MediaType;
 import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/tiles")
-public interface TileApi {
-
+public interface TileApi
+{
   String IMAGE_PNG = "image/png";
   String X_PROTOCOL = "X-Protocol";
 
@@ -29,5 +29,5 @@ public interface TileApi {
   @Path("/grid")
   @Produces(MediaType.APPLICATION_JSON)
   TileGrid grid(@QueryParam("z") int z, @QueryParam("x") int x, @QueryParam("y") int y,
-    @QueryParam("size") @DefaultValue("8") int size);
+                @QueryParam("size") @DefaultValue("8") int size);
 }
